@@ -1,0 +1,10 @@
+{
+  "name": "rule-curator",
+  "version": "0.1.0",
+  "description": "Audit and prune the rules an agent runs under (CLAUDE.md, memory, AGENTS.md, ADRs) in one whole-corpus pass, with a browser UI to keep, drop or rewrite each rule.",
+  "author": { "name": "Bobby Durst", "url": "https://github.com/bwdurst" },
+  "homepage": "https://github.com/bwdurst/rule-curator",
+  "repository": "https://github.com/bwdurst/rule-curator",
+  "license": "MIT",
+  "keywords": ["claude-md", "memory", "rules", "audit", "cleanup"]
+}

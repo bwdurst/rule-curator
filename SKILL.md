@@ -206,10 +206,12 @@ Then proceed. Offer a last chance to re-scope; do not block waiting for input.
 
 ### 6. Build the curation UI
 
-Run the bundled script (standard library only, no install):
+Run the bundled script (standard library only, no install). It lives in this
+skill's own folder, which is not the user's working directory, so call it by its
+full path:
 
 ```bash
-python build_curator.py rules.json -o rule-curator.html
+python "<this skill's folder>/build_curator.py" rules.json -o rule-curator.html
 ```
 
 It injects the data into `curator-template.html` and writes one self-contained
