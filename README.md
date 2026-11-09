@@ -63,7 +63,7 @@ Or with the [skills](https://skills.sh) installer, which works for Claude Code, 
 npx skills add bwdurst/rule-curator
 ```
 
-Or clone into your Claude Code skills directory:Clone into your Claude Code skills directory:
+Or clone into your Claude Code skills directory:
 
 ```bash
 git clone https://github.com/bwdurst/rule-curator.git ~/.claude/skills/rule-curator
