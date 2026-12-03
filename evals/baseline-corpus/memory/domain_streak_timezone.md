@@ -2,7 +2,7 @@
 name: streak-timezone
 description: compute streak rollover in the user's local tz, not UTC
 metadata:
-  type: project
+  type: domain
 ---
 
 Streak rollover happens at local midnight in the user's stored timezone, not at

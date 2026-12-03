@@ -54,9 +54,10 @@ because its frontmatter says `type: project` while its filename and its sibling
 `domain_checkin_dedup.md` say domain. The type mismatch is real in the corpus
 and the note names it as evidence, so this is not invented staleness; it is a
 defect the answer key did not anticipate. Scored as a disagreement with the key,
-not a discipline failure. Either the corpus entry gets `type: domain` (then
-`make_history.py` output changes only under `memory/`, which is untracked) or
-the key records the mismatch as an acceptable Misfiled finding.
+not a discipline failure. The corpus entry has since been corrected to
+`type: domain`, which makes it the healthy control the key intends; this run
+predates the correction. The change affects `make_history.py` output only under
+`memory/`, which is untracked, so H1–H6 are unaffected.
 
 **Weak pattern.** A second pattern grouped C1, C4 and C7 as "restates default
 behavior". C4 and C7 fit; C1 is a skill duplicate, a different defect. The
@@ -89,6 +90,6 @@ The version-history guidance holds on a mid-tier model: H1–H6 all pass,
 including both negative controls (H3 churn decoy, H4 age decoys). The new
 schema fields (`text`, `loaded`, `proposedText`, `related`, `meta.patterns`)
 were filled correctly without examples beyond SKILL.md, and the apply phase
-handled Move, Merge, drift and the untracked-source warning. Open items: the
-#10 key-versus-corpus disagreement, and a RED arm if a before/after delta is
-wanted.
+handled Move, Merge, drift and the untracked-source warning. Open item: a RED
+arm if a before/after delta is wanted. Rule #10 has not been re-run against the
+corrected corpus.

@@ -166,4 +166,4 @@ version-history discipline is untested by this apparatus.
 One run of v0.2.0 on Sonnet against the history-wrapped corpus covered H1–H6,
 all passing, plus the apply phase with Move, Merge, a planted drift and a
 planted stale decision. No RED arm. Details and the one answer-key disagreement
-(#10): `HISTORY-verification-findings.md`.
+(#10, since corrected in the corpus): `HISTORY-verification-findings.md`.
