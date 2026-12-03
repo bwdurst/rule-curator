@@ -118,7 +118,9 @@ nothing is found, report and stop; never fabricate a rule set.
 ### 2. Extract (agent)
 
 Normalize each discovered rule into: `id`, `category`, `title`, `summary`,
-`source` (file + line where determinable). Categories group by source/kind
+the verbatim source `text`, `source` (file + section; the verbatim text, not a
+line number, locates the rule), and `loaded` (`always` or `on-demand`, for the
+per-session cost shown in the UI). Categories group by source/kind
 (e.g. global-claudemd, global-memory, project-hard, project-adr, project-coord,
 project-domain, project-style). Output is `rules.json` matching the schema the
 template consumes.
@@ -161,22 +163,25 @@ manufactures fake problems, so it stays conditional.
 
 `build_curator.py` takes `rules.json` and `curator-template.html` and writes one
 self-contained HTML file with the data injected inline. The user double-clicks
-to open offline; decisions persist in localStorage; exports JSON and markdown.
+to open offline; decisions persist in localStorage under a stable per-audit id,
+so a rebuild keeps them; exports JSON (download or clipboard) and markdown, and
+imports a JSON export back.
 The injection safe-escapes content so a rule containing `</script>` cannot break
 the page.
 
 ### 5. Curate (human)
 
-Per rule, mark Reviewed, Drop, or Modify (with optional replacement text and
-notes), then export `decisions.json`. Keep is the default: a rule left untouched
-stays unchanged. "Reviewed" records an explicit looked-at-and-kept, so an
-untouched rule reads as not-yet-examined rather than an implicit decision. Only
-Drop and Modify change files.
+Per rule, mark Reviewed, Drop, Modify (with replacement text), Move (to a
+destination), or Merge (into another rule id), with optional notes, then export
+`decisions.json`. Keep is the default: a rule left untouched stays unchanged.
+"Reviewed" records an explicit looked-at-and-kept, so an untouched rule reads as
+not-yet-examined rather than an implicit decision. Only Drop, Modify, Move and
+Merge change files.
 
 ### 6. Apply-plan (agent)
 
 Read `decisions.json` and produce an auditable markdown apply-plan: for every
-drop/modify verdict, the file, the exact before, and the exact after.
+drop/modify/move/merge verdict, the file, the exact before, and the exact after.
 
 Per-verdict edits:
 - `reviewed` / `unreviewed` → no-op (kept). Report the unreviewed count so the
@@ -184,6 +189,8 @@ Per-verdict edits:
 - `drop` → remove the rule. For a memory entry this means delete the entry file
   *and* remove its pointer line in `MEMORY.md` (both halves, one change set).
 - `modify` → replace the rule text with the approved replacement.
+- `move` → remove from the source and add at the destination (one change set).
+- `merge` → fold any unique content into the target rule, then drop this one.
 
 ### 7. Execute (gated)
 

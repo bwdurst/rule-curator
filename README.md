@@ -38,6 +38,30 @@ The skill checks the categories that audits usually skip (brittle rules,
 misfiled entries), and it does not invent problems on healthy rules to look
 thorough.
 
+The curation page shows each rule's exact text from its source file next to the
+analysis, so you judge what the rule says rather than a paraphrase. For each
+rule you choose one of:
+
+- **Reviewed:** you looked and it stays.
+- **Drop:** remove it.
+- **Modify:** rewrite it. The text box starts with the rule's own text, and
+  where the audit suggests a rewrite, "Use suggestion" fills it in.
+- **Move:** put it somewhere else unchanged, for a rule in the wrong file.
+- **Merge:** fold it into another rule, for a duplicate.
+
+Every rule also shows its approximate cost in tokens and whether it is loaded
+every session or only when relevant. A running tally shows how much context
+your Drop and Modify decisions save per session. The page also has search,
+filters by source, audit category and decision status, a sort by cost, a panel
+of patterns that recur across the corpus, links between related rules, and
+keyboard shortcuts (press `?` on the page for the list).
+
+Your decisions save in the browser as you go and survive rebuilding the page.
+When you are done, "Export decisions.json" downloads them (to your browser's
+download folder, as `decisions-<date>.json`) and "Copy decisions" copies the
+same JSON so you can paste it into the chat. "Import decisions" loads an
+earlier export back into the page.
+
 If your rule files live in git, the audit records the commit it ran against
 (`meta.commits` in rules.json, shown in the UI header and included in both
 exports). When you come back to your decisions days later, that record shows
@@ -47,15 +71,18 @@ deleted rule cannot be recovered.
 
 ## Repo contents
 
-- `SKILL.md` — the workflow, the analysis contract, and the disciplines
-- `references/analysis-contract.md` — the full rubric with worked examples
-- `references/apply-plan-format.md` — the edit-plan format and per-verdict rules
-- `build_curator.py` — standard-library script that builds the self-contained UI
-- `curator-template.html` — the UI template (data is injected at build time)
-- `evals/` — a synthetic test corpus with planted issues, its answer key, and
-  recorded test runs; `evals/make_history.py` rebuilds the corpus with a
-  reproducible git history for the version-history test cases (not yet run)
-- `docs/specs/` — the design spec
+- `SKILL.md`: the workflow, the rules.json schema, and the disciplines
+- `references/analysis-contract.md`: the full rubric with worked examples
+- `references/apply-plan-format.md`: the edit-plan format and per-verdict rules
+- `build_curator.py`: standard-library script that validates rules.json and
+  builds the self-contained page
+- `curator-template.html`: the page template (data is injected at build time)
+- `tests/`: unit tests for the build script (`python -m unittest discover -s tests`)
+- `evals/`: a synthetic test corpus with planted issues, its answer key, a
+  `baseline-rules.json` fixture for building the page, and recorded test runs.
+  `evals/make_history.py` rebuilds the corpus with a reproducible git history
+  for the version-history test cases (HISTORY_RUN_PLACEHOLDER)
+- `docs/specs/`: the design spec
 
 ## Install
 
@@ -95,9 +122,18 @@ You can also run the build step yourself once you have a `rules.json`:
 python build_curator.py rules.json -o rule-curator.html
 ```
 
-This injects the data into `curator-template.html` and writes one self-contained
-file you can open offline. It uses the standard library only, so there is nothing
-to install.
+This checks `rules.json` against the schema in `SKILL.md` (it stops with a
+message naming the rule and the problem), injects the data into
+`curator-template.html`, and writes one self-contained file you can open
+offline. It uses the standard library only, so there is nothing to install. To
+try it without running an audit, build the bundled fixture:
+
+```bash
+python build_curator.py evals/baseline-rules.json -o rule-curator.html
+```
+
+`python build_curator.py rules.json --audit-id` prints the id that ties a
+decisions export to the audit it came from.
 
 ## How it was built
 
