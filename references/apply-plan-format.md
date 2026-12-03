@@ -61,7 +61,9 @@ came from.
 - **move** — remove the rule from its source and add `original`, unchanged, at
   `target`. Both halves in one change set, like a memory drop: a rule removed
   but not added is lost, and one added but not removed is a duplicate. For a
-  memory entry, moving the entry also moves or removes its `MEMORY.md` pointer.
+  memory entry, moving the entry also moves or removes its `MEMORY.md` pointer;
+  frontmatter belongs to the old home and moves only if the destination is also
+  a memory entry.
   If `target` is empty or ambiguous, flag and skip. A destination file that
   does not exist yet is created, and the plan says so.
 - **merge** — fold any content of this rule that `target` (another rule id in

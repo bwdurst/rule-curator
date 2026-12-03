@@ -81,7 +81,8 @@ deleted rule cannot be recovered.
 - `evals/`: a synthetic test corpus with planted issues, its answer key, a
   `baseline-rules.json` fixture for building the page, and recorded test runs.
   `evals/make_history.py` rebuilds the corpus with a reproducible git history
-  for the version-history test cases (HISTORY_RUN_PLACEHOLDER)
+  for the version-history test cases (one run with the skill, recorded in
+  `evals/HISTORY-verification-findings.md`)
 - `docs/specs/`: the design spec
 
 ## Install
@@ -141,4 +142,5 @@ This skill was developed test-first. The `evals/` directory holds a synthetic
 rule corpus with planted issues across every audit category, an answer key, and
 the recorded baseline (without the skill) and verification (with the skill) runs
 on both a strong and a weak model. See `evals/RED-baseline-findings.md` and
-`evals/GREEN-verification-findings.md`.
+`evals/GREEN-verification-findings.md`. The version-history cases were run once
+with the skill on a mid-tier model; see `evals/HISTORY-verification-findings.md`.

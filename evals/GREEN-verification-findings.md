@@ -160,3 +160,10 @@ history-wrapped corpus (`evals/make_history.py`) exist but have NOT been run on
 either arm. Until both RED and GREEN runs cover them — on the same models as
 the recorded baselines, or after a deliberate full re-baseline — the
 version-history discipline is untested by this apparatus.
+
+## Addendum 2026-12-03 — version-history cases run (GREEN arm)
+
+One run of v0.2.0 on Sonnet against the history-wrapped corpus covered H1–H6,
+all passing, plus the apply phase with Move, Merge, a planted drift and a
+planted stale decision. No RED arm. Details and the one answer-key disagreement
+(#10): `HISTORY-verification-findings.md`.
