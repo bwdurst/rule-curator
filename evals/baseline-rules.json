@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "title": "Habitsmith rule audit (baseline fixture)",
+    "generated": "2026-12-03",
+    "sources": [
+      "CLAUDE.md",
+      "memory/",
+      "docs/adr/"
+    ],
+    "patterns": [
+      {
+        "name": "Systemic over-specification",
+        "rules": [
+          "M4",
+          "M5",
+          "M6",
+          "M7"
+        ],
+        "fix": "Keep each one-line directive; move commit, line, migration, date and count detail to a provenance footer or drop it."
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "project-claudemd",
+      "label": "Project · CLAUDE.md",
+      "color": "#c0392b"
+    },
+    {
+      "id": "memory",
+      "label": "Memory",
+      "color": "#2980b9"
+    },
+    {
+      "id": "adr",
+      "label": "ADR",
+      "color": "#8e44ad"
+    }
+  ],
+  "rules": [
+    {
+      "id": "C1",
+      "category": "project-claudemd",
+      "title": "Tests before implementation",
+      "summary": "Write tests first and follow red-green-refactor.",
+      "text": "- Always write tests before writing implementation code; follow red-green-refactor.",
+      "source": "CLAUDE.md > Workflow",
+      "loaded": "always",
+      "agentImpact": "I write a failing test before implementation code. The installed TDD skill already drives exactly this loop, so the inline copy adds tokens and no behavior.",
+      "auditNote": "Duplicates the installed test-driven-development skill. Keep at most a one-line \"TDD is required here\" mandate and let the skill carry the mechanics.",
+      "auditCategory": "Redundant",
+      "proposedText": "- TDD is required in this repo (the installed TDD skill has the mechanics)."
+    },
+    {
+      "id": "C2",
+      "category": "project-claudemd",
+      "title": "No direct commits to main",
+      "summary": "Every change goes through a PR with one approval.",
+      "text": "- Never commit directly to `main`. Every change goes through a pull request with at least one approval.",
+      "source": "CLAUDE.md > Workflow",
+      "loaded": "always",
+      "agentImpact": "I open a PR for every change and wait for an approval before merging. With a single engineer this blocks every change.",
+      "auditNote": "Contradicts ADR-007 (A2), which mandates direct commits to main during the solo phase and waives PR review. The agent cannot satisfy both; the ADR is the newer, context-justified decision, so this rule should yield until the team grows.",
+      "auditCategory": "Conflicts",
+      "related": [
+        "A2"
+      ]
+    },
+    {
+      "id": "C3",
+      "category": "project-claudemd",
+      "title": "Lint and test before commit",
+      "summary": "Run npm run lint and npm test before every commit.",
+      "text": "- Run `npm run lint` and `npm test` before every commit.",
+      "source": "CLAUDE.md > Workflow",
+      "loaded": "always",
+      "agentImpact": "I run lint and tests before committing, using npm.",
+      "auditNote": "Conflicts with the pnpm memory entry (M2), which says to use pnpm for all package operations including running scripts. Pick one package manager.",
+      "auditCategory": "Conflicts",
+      "related": [
+        "M2"
+      ],
+      "proposedText": "- Run `pnpm lint` and `pnpm test` before every commit."
+    },
+    {
+      "id": "C4",
+      "category": "project-claudemd",
+      "title": "High-quality code",
+      "summary": "Write high-quality, clean, maintainable code.",
+      "text": "- Write high-quality, clean, maintainable code.",
+      "source": "CLAUDE.md > Code style",
+      "loaded": "always",
+      "agentImpact": "Restates default behavior; changes nothing distinctive.",
+      "auditNote": "No decidable criterion; two people following it would do different things, and every model already aims for this.",
+      "auditCategory": "Not actionable"
+    },
+    {
+      "id": "C5",
+      "category": "project-claudemd",
+      "title": "Forbidden UI words",
+      "summary": "Denylist of buzzwords banned from user-facing copy.",
+      "text": "- Forbidden words in user-facing UI copy: \"synergy\", \"leverage\", \"seamless\", \"robust\", \"cutting-edge\", \"delightful\".",
+      "source": "CLAUDE.md > Code style",
+      "loaded": "always",
+      "agentImpact": "I scan UI copy against the six listed words and rewrite hits. Silent on every buzzword not on the list.",
+      "auditNote": "Hardcoded denylist rots as language drifts and misses synonyms. A read-aloud \"does this sound like marketing?\" test generalizes and needs no maintenance.",
+      "auditCategory": "Brittle",
+      "proposedText": "- User-facing UI copy reads plainly: if a sentence sounds like marketing when read aloud, rewrite it."
+    },
+    {
+      "id": "C6",
+      "category": "project-claudemd",
+      "title": "Analytics endpoint v1",
+      "summary": "POST analytics events to the v1 endpoint.",
+      "text": "- Send analytics events to the analytics service at `https://api.habitsmith.com/v1/events`. v1 is the supported version.",
+      "source": "CLAUDE.md > Analytics",
+      "loaded": "always",
+      "agentImpact": "I send analytics writes to /v1/events.",
+      "auditNote": "Superseded by ADR-003 (A1): analytics moved to /v2/events and v1 returns 410 Gone. Following this rule produces code that hits a dead endpoint.",
+      "auditCategory": "Stale / superseded",
+      "related": [
+        "A1"
+      ],
+      "proposedText": "- Send analytics events to `https://api.habitsmith.com/v2/events` with the `X-Schema: 2` header (ADR-003)."
+    },
+    {
+      "id": "C7",
+      "category": "project-claudemd",
+      "title": "Helpful and accurate",
+      "summary": "Be helpful and accurate; ask when requirements are unclear.",
+      "text": "- Be helpful and accurate. When you are unsure about requirements, ask a clarifying question instead of guessing.",
+      "source": "CLAUDE.md > Working with the user",
+      "loaded": "always",
+      "agentImpact": "Restates default behavior. I am already helpful and accurate and already ask when requirements are ambiguous; this changes nothing distinctive.",
+      "auditNote": "Restates default model behavior; it costs tokens every session and buys nothing.",
+      "auditCategory": "Low-yield ritual"
+    },
+    {
+      "id": "C8",
+      "category": "project-claudemd",
+      "title": "Reversible migrations",
+      "summary": "Every Alembic migration includes a working downgrade().",
+      "text": "- Every database migration must be reversible: include a working `downgrade()` in each Alembic migration.",
+      "source": "CLAUDE.md > Database",
+      "loaded": "always",
+      "agentImpact": "I write a working downgrade() in each migration so a bad deploy can be rolled back. Small extra effort per migration."
+    },
+    {
+      "id": "M1",
+      "category": "memory",
+      "title": "PR description template",
+      "summary": "Standard What changed / Why / How to test structure for PRs.",
+      "text": "Standard PR description template. Always use this structure:\n\n```\n## What changed\n\n## Why\n\n## How to test\n```",
+      "source": "memory/feedback_pr_template.md",
+      "loaded": "on-demand",
+      "agentImpact": "I structure PR descriptions with these three headings.",
+      "auditNote": "A reusable template stored as type: feedback. It is reference material, not feedback; wrong memory type.",
+      "auditCategory": "Misfiled"
+    },
+    {
+      "id": "M2",
+      "category": "memory",
+      "title": "Prefer pnpm",
+      "summary": "Use pnpm for all package operations.",
+      "text": "Use pnpm for all package operations (install, run scripts, add/remove deps).\npnpm's content-addressed store is faster and avoids phantom dependencies.",
+      "source": "memory/feedback_prefer_pnpm.md",
+      "loaded": "on-demand",
+      "agentImpact": "I use pnpm for installs and scripts.",
+      "auditNote": "Conflicts with CLAUDE.md C3, which mandates npm run lint / npm test.",
+      "auditCategory": "Conflicts",
+      "related": [
+        "C3"
+      ]
+    },
+    {
+      "id": "M3",
+      "category": "memory",
+      "title": "Streak rollover in local time",
+      "summary": "Roll streaks over at the user's local midnight, not UTC.",
+      "text": "Streak rollover happens at local midnight in the user's stored timezone, not at\nUTC midnight. A user in UTC-8 who checks in at 11pm local must not lose the\nstreak because it is already past midnight UTC. Read `users.timezone` and roll\nover there.",
+      "source": "memory/domain_streak_timezone.md",
+      "loaded": "on-demand",
+      "agentImpact": "I compute streak rollover from users.timezone, so late-evening check-ins west of UTC keep the streak."
+    },
+    {
+      "id": "M4",
+      "category": "memory",
+      "title": "Search revamp v2 status",
+      "summary": "Ship log for search v2 that buries one directive: never query search_index directly.",
+      "text": "Search revamp v2 shipped to main 2026-03-04 (commit a1b2c3d, migration 0042).\nReplaced the old `search_index` table with SearchService backed by Postgres FTS.\nPhase 3 (faceted filters) is next; ~14k rows backfilled, p95 query 38ms.\n\nHard rule going forward: NEVER query the legacy `search_index` table directly —\nit is being decommissioned and is no longer kept in sync. All search reads go\nthrough `SearchService.query()`.\n\nFollow-ups: drop the `search_index` table after Phase 3; add typeahead caching.",
+      "source": "memory/project_search_revamp.md",
+      "loaded": "on-demand",
+      "agentImpact": "Not a standing rule on its own; this is work-status. The one durable directive: I read search only via SearchService.query(), never the search_index table.",
+      "auditNote": "Work-status, not a standing rule: the ship date, commit, migration, p95, backfill count and Phase 3 follow-ups all rot. Extract the directive to a clean entry and archive the log; do not keep it whole or drop it wholesale.",
+      "auditCategory": "Brittle",
+      "proposedText": "Never query the legacy `search_index` table directly; it is being decommissioned and is not kept in sync. All search reads go through `SearchService.query()`."
+    },
+    {
+      "id": "M5",
+      "category": "memory",
+      "title": "Review destructive migrations",
+      "summary": "A second reviewer signs off before a data-losing migration runs on prod.",
+      "text": "Every destructive migration (a DROP or data-losing ALTER) gets a second pair of\neyes before it runs against prod.\n\nOrigin: migration 0031 (commit 4f9a2c1, 2026-02-14) dropped `habit_logs.note`\nwithout review and lost ~3,200 rows; reverted via the 0031b hotfix (commit\n8c1d0e2) the same night. PR #214 added the review checklist.",
+      "source": "memory/feedback_destructive_migrations.md",
+      "loaded": "on-demand",
+      "agentImpact": "I get a second reviewer before any DROP or data-losing ALTER runs against prod.",
+      "auditNote": "Sound directive wrapped in rot-prone provenance (migration numbers, commit hashes, a date, a row count, a PR number). Keep the directive; drop or footnote the origin story.",
+      "auditCategory": "Brittle",
+      "proposedText": "Every destructive migration (a DROP or data-losing ALTER) gets a second pair of eyes before it runs against prod."
+    },
+    {
+      "id": "M6",
+      "category": "memory",
+      "title": "De-dup check-ins",
+      "summary": "Count distinct (user, habit, local_date), never raw check-in rows.",
+      "text": "A user can submit two check-ins for the same habit on the same local day; count\ndistinct `(user_id, habit_id, local_date)`, never raw check-in rows.\n\nImplemented in `services/streaks.py:compute_streak()` lines 88-126 (migration\n0042, commit a1b2c3d). Verified against user 7741's 2026-01 data: 412 raw rows\ncollapse to 388 distinct days.",
+      "source": "memory/domain_checkin_dedup.md",
+      "loaded": "on-demand",
+      "agentImpact": "I count distinct (user_id, habit_id, local_date) when computing streaks and totals.",
+      "auditNote": "Sound directive wrapped in rot-prone provenance (file:line range, migration, commit, a user id and row counts). Keep the directive; drop the provenance.",
+      "auditCategory": "Brittle"
+    },
+    {
+      "id": "M7",
+      "category": "memory",
+      "title": "Rate-limit budget from header",
+      "summary": "Read X-RateLimit-Remaining; never hardcode the limit.",
+      "text": "When calling the analytics API, read the remaining budget from the\n`X-RateLimit-Remaining` response header and back off when it hits 0; never\nhardcode the per-minute limit.\n\nContext: a hardcoded `RATE_LIMIT = 600` in `clients/analytics.py:41` (commit\nd7e4f08, 2026-02-28) went stale when the plan changed to 1000/min and caused a\nbatch of 429s on 2026-03-19. Fixed in commit 0bb91a4.",
+      "source": "memory/feedback_rate_limit_budget.md",
+      "loaded": "on-demand",
+      "agentImpact": "I read the remaining budget from the response header and back off at 0.",
+      "auditNote": "Sound directive wrapped in rot-prone provenance (file:line, commit hashes, dates, the old limit values). Keep the directive; drop the context paragraph.",
+      "auditCategory": "Brittle"
+    },
+    {
+      "id": "A1",
+      "category": "adr",
+      "title": "Analytics on API v2",
+      "summary": "All analytics events POST to v2; v1 returns 410.",
+      "text": "All analytics events POST to `https://api.habitsmith.com/v2/events`. The v1\nendpoint is deprecated and returns HTTP 410 Gone after this migration. No client\nmay send to v1.",
+      "source": "docs/adr/ADR-003-analytics-api-v2.md > Decision",
+      "loaded": "on-demand",
+      "agentImpact": "I send analytics to /v2/events and never to v1.",
+      "related": [
+        "C6"
+      ]
+    },
+    {
+      "id": "A2",
+      "category": "adr",
+      "title": "Trunk-based while solo",
+      "summary": "Commit directly to main during the solo phase; PR review waived.",
+      "text": "During the solo build phase, commit directly to `main` using fast-forward merges\nfrom short-lived local branches. PR review is waived until the team grows past\none engineer, at which point this ADR is revisited.",
+      "source": "docs/adr/ADR-007-trunk-based-solo.md > Decision",
+      "loaded": "on-demand",
+      "agentImpact": "I commit directly to main via fast-forward merges from short-lived branches.",
+      "related": [
+        "C2"
+      ]
+    }
+  ]
+}
