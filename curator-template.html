@@ -60,15 +60,26 @@
   }
 
   /* ---------- header ---------- */
-  header { position:sticky; top:0; z-index:10; background:var(--bg);
-    border-bottom:1px solid var(--line); padding:18px 28px 0; }
+  /* Title and meta scroll away; only the controls bar (#header) stays sticky,
+     on --surface so it reads as a toolbar above the --bg list. */
+  .masthead { padding:18px 28px 12px; }
+  header { position:sticky; top:0; z-index:10; background:var(--surface);
+    border-bottom:1px solid var(--line); padding:0 28px;
+    box-shadow:0 6px 14px -10px rgba(0,0,0,0.35); }
   .wrap { max-width:1000px; margin:0 auto; }
   .head-row { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:16px; font-weight:600; letter-spacing:-0.01em; }
+  .masthead h1 { margin:0; font-size:16px; font-weight:600; letter-spacing:-0.01em; }
   .head-row .sub { color:var(--muted); font-size:13px; }
-  .meta { color:var(--muted); font-size:12px; line-height:1.8; margin-top:6px; }
+  .meta { color:var(--muted); font-size:12px; margin-top:6px; }
+  .meta summary { cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .meta-body { line-height:1.8; margin-top:4px; }
   .meta code { font-size:11px; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:14px 0 12px; }
+  /* One row that scrolls sideways; the padding keeps the focus ring inside the
+     overflow box, and the negative margin cancels it in the layout. */
+  .toolbar { display:flex; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin;
+    scrollbar-color:var(--line-strong) transparent; gap:6px;
+    align-items:center; padding:6px 4px 4px; margin:0 -4px; }
+  .toolbar .chip { flex:none; scroll-margin-inline:4px; }
 
   .chip { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:7px;
     background:transparent; border:1px solid var(--line); color:var(--muted); font-size:12.5px;
@@ -87,10 +98,11 @@
   /* ---------- progress ---------- */
   /* Inside the sticky header, so the counts stay visible while scrolling. */
   .stats { border-top:1px solid var(--line); margin:0 -28px; }
-  .stats .wrap { padding:10px 28px 12px; }
-  .bar { display:flex; height:5px; border-radius:999px; overflow:hidden; background:var(--surface-3); }
+  .stats .wrap { padding:6px 28px; }
+  .bar { display:flex; height:3px; border-radius:999px; overflow:hidden; background:var(--surface-3); }
   .bar i { display:block; }
-  .legend { display:flex; gap:18px; margin-top:10px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
+  .stat-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px; margin-top:5px; }
+  .legend { display:flex; gap:12px; font-size:12px; color:var(--muted); flex-wrap:wrap; }
   .legend span { display:inline-flex; align-items:center; gap:6px; }
   .legend i { width:7px; height:7px; border-radius:50%; }
   .legend b { color:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
@@ -179,7 +191,7 @@
   button:focus-visible, .card:focus-visible, summary:focus-visible { outline:2px solid var(--accent-solid); outline-offset:2px; }
 
   /* ---------- filters, notices, panels ---------- */
-  .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:0 0 12px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:2px 0 8px; }
   .filters input, .filters select { font:inherit; font-size:13px; padding:5px 9px; border-radius:7px;
     border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink); }
   .filters input { flex:1; min-width:180px; }
@@ -187,7 +199,7 @@
     box-shadow:0 0 0 3px var(--accent-bg); }
   .notice { margin:8px 0 0; padding:7px 11px; font-size:12.5px; color:var(--ink-dim);
     background:var(--warn-bg); border:1px solid var(--warn-bd); border-radius:7px; }
-  .savings { margin-top:6px; font-size:12px; color:var(--muted); }
+  .savings { font-size:12px; color:var(--muted); }
   .savings b { color:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
   .patterns { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
     padding:10px 16px; margin-bottom:14px; }
@@ -229,14 +241,21 @@
 </style>
 </head>
 <body>
-<header id="header">
+<div class="masthead">
   <div class="wrap">
     <div class="head-row">
       <h1>Rule Curator</h1>
       <span class="sub" id="subtitle"></span>
     </div>
-    <div class="meta" id="meta">Loading…</div>
+    <details class="meta">
+      <summary id="metaSummary">Loading…</summary>
+      <div class="meta-body" id="meta"></div>
+    </details>
     <div class="notice" id="notice" role="status" hidden></div>
+  </div>
+</div>
+<header id="header">
+  <div class="wrap">
     <div class="toolbar" id="chips" role="group" aria-label="Filter by source category"></div>
     <div class="filters" id="filters" hidden>
       <input type="search" id="search" placeholder="Search id, title, summary, text…  ( / )" aria-label="Search rules">
@@ -343,7 +362,7 @@ function init() {
   if (inlineText) {
     try { DATA = JSON.parse(inlineText); } catch (e) { DATA = null; }
   }
-  // Track the sticky header and fixed footer heights for scroll offsets and the help panel.
+  // Track the sticky controls bar and fixed footer heights for scroll offsets and the help panel.
   const header = document.getElementById('header'), footer = document.querySelector('footer');
   const ro = new ResizeObserver(() => {
     document.documentElement.style.setProperty('--head-h', header.offsetHeight + 'px');
@@ -352,7 +371,7 @@ function init() {
   ro.observe(header); ro.observe(footer);
   if (!DATA) {
     document.getElementById('loadFile').hidden = false;
-    document.getElementById('meta').textContent =
+    document.getElementById('metaSummary').textContent =
       'No data embedded. Use "Load rules.json…" to pick a file, or rebuild with build_curator.py.';
     return;
   }
@@ -416,6 +435,17 @@ function render() {
   }
   parts.push('audit <code>' + escape(DATA.meta.auditId) + '</code>');
   document.getElementById('meta').innerHTML = parts.join(' · ');
+  // One-line summary of the same facts; the full list is behind the <details>.
+  const brief = [];
+  const nSources = (DATA.meta.sources || []).length;
+  if (nSources) brief.push(nSources + (nSources === 1 ? ' source' : ' sources'));
+  if (pins().length) {
+    const c = pins()[0];
+    brief.push('pinned ' + c.hash + (c.branch ? ' (' + c.branch + ')' : '') +
+      (pins().length > 1 ? ' +' + (pins().length - 1) + ' more' : ''));
+  }
+  brief.push('audit ' + DATA.meta.auditId);
+  document.getElementById('metaSummary').textContent = brief.join(' · ');
 
   const chipBox = document.getElementById('chips');
   chipBox.innerHTML = '';
@@ -724,6 +754,7 @@ function renderStats() {
     '<div class="bar">' +
       VERDICTS.map(v => '<i style="width:' + pct(n[v]) + '%;background:' + colors[v] + '"></i>').join('') +
     '</div>' +
+    '<div class="stat-line">' +
     '<div class="legend">' +
       '<span><b>' + total + '</b> rules</span>' +
       VERDICTS.map(v => '<span><i style="background:' + colors[v] + '"></i><b>' + n[v] + '</b> ' + v + '</span>').join('') +
@@ -732,6 +763,7 @@ function renderStats() {
     '<div class="savings" title="Approximate: characters / 4. Counts Drop and Modify only.">' +
       'Drop and Modify save per session: <b>' + fmt(save.always) + '</b> tok always loaded (of ~' + loadTotal('always') +
       ') · <b>' + fmt(save['on-demand']) + '</b> tok on demand (of ~' + loadTotal('on-demand') + '), approximate' +
+    '</div>' +
     '</div>';
 }
 
