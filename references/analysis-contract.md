@@ -144,7 +144,11 @@ bullet stays a bullet) so the apply step can drop it in place.
 
 ### `related`
 For Redundant and Conflicts, list the partner rule ids on both rules of the
-pair, so each card links to the other. Leave it out otherwise.
+pair, so each card links to the other. Leave it out otherwise. The audit note
+goes on the side that should change (the older rule, the duplicate, the one
+contradicting a newer decision); the partner carries only `related` unless it
+has a defect of its own. When neither side is clearly the one to change, note
+both and say the choice is the human's.
 
 ## The disciplines, with failure examples
 

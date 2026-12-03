@@ -10,7 +10,7 @@ keep, drop, or rewrite them.
 - **Start it:** say "audit my rules" or "clean up my CLAUDE.md and memory", or run `/rule-curator`.
 - **Needs:** Python 3 (standard library only) and a web browser.
 - **Reads:** `CLAUDE.md` files, the memory directory, `AGENTS.md`, ADRs and similar rule sources, the list of installed skills, and the git history of those files when they are under version control.
-- **Writes:** a self-contained HTML page and a `rules.json` file in the current folder. Edits your rule files only after you review and confirm the edit plan. No network calls; the page works offline.
+- **Writes:** a self-contained HTML page and a `rules.json` file in the current folder; the page saves your decisions to the browser's download folder. Edits your rule files only after you review and confirm the edit plan. No network calls; the page works offline.
 
 Agents accumulate rules across many files: global and project `CLAUDE.md`, a
 memory system, project docs like `AGENTS.md`, ADRs, conventions. Nobody prunes

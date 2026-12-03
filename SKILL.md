@@ -114,7 +114,8 @@ Normalize each rule into the schema `build_curator.py` consumes:
 ```json
 {
   "meta": { "title": "...", "generated": "YYYY-MM-DD",
-            "commits": [ { "root": "~/.claude", "hash": "abc1234", "branch": "main", "dirty": false } ],
+            "commits": [ { "root": "~/.claude", "hash": "abc1234", "branch": "main", "dirty": false },
+                         { "root": ".", "hash": "def5678", "branch": "main", "dirty": true } ],
             "sources": ["..."],
             "patterns": [ { "name": "...", "rules": ["G1", "M4", "M5"], "fix": "the single corpus-wide fix" } ] },
   "categories": [ { "id": "global-claudemd", "label": "Global · CLAUDE.md", "color": "#c0392b" } ],
@@ -138,7 +139,10 @@ vs convention). One rule per standing directive. Each rule's `category` must be
 one of the declared category ids.
 
 - **`text`** (required) is the rule copied verbatim from its source: the whole
-  bullet, paragraph, or memory entry body, unparaphrased. The human reads it on
+  bullet, paragraph, or memory entry body (without frontmatter), unparaphrased,
+  as one contiguous span the apply step can find. When a rule draws on two
+  passages (an ADR's Decision and Consequences), quote the binding one and
+  mention the other in `summary`. The human reads it on
   the card, Modify starts from it, and the apply step finds the rule in the file
   by it. `summary` is the one-line paraphrase; it never stands in for `text`.
 - **`source`** is the file path plus the section that holds the rule
