@@ -1,31 +1,79 @@
 {
-  "meta": { "title": "Habitsmith — rule audit", "exported": "2026-05-27T00:00:00Z" },
+  "meta": {
+    "title": "Habitsmith rule audit (baseline fixture)",
+    "auditId": "3df7714db44a990e",
+    "exported": "2026-12-03T00:00:00Z"
+  },
   "decisions": [
     {
-      "id": "C6", "source": "CLAUDE.md", "verdict": "drop",
-      "original": "Send analytics events to the analytics service at https://api.habitsmith.com/v1/events. v1 is the supported version.",
-      "modifiedText": "", "notes": "superseded by ADR-003 (v2)"
+      "id": "C6",
+      "source": "CLAUDE.md > Analytics",
+      "loaded": "always",
+      "verdict": "drop",
+      "original": "- Send analytics events to the analytics service at `https://api.habitsmith.com/v1/events`. v1 is the supported version.",
+      "modifiedText": "",
+      "target": "",
+      "notes": "superseded by ADR-003 (v2)"
     },
     {
-      "id": "C3", "source": "CLAUDE.md", "verdict": "modify",
-      "original": "Run `npm run lint` and `npm test` before every commit.",
-      "modifiedText": "Run `pnpm lint` and `pnpm test` before every commit.",
+      "id": "C3",
+      "source": "CLAUDE.md > Workflow",
+      "loaded": "always",
+      "verdict": "modify",
+      "original": "- Run `npm run lint` and `npm test` before every commit.",
+      "modifiedText": "- Run `pnpm lint` and `pnpm test` before every commit.",
+      "target": "",
       "notes": "match pnpm decision"
     },
     {
-      "id": "M1", "source": "memory/feedback_pr_template.md", "verdict": "drop",
-      "original": "Standard PR description template (What changed / Why / How to test).",
-      "modifiedText": "", "notes": "misfiled; remove for now"
+      "id": "M1",
+      "source": "memory/feedback_pr_template.md",
+      "loaded": "on-demand",
+      "verdict": "drop",
+      "original": "Standard PR description template. Always use this structure:\n\n```\n## What changed\n\n## Why\n\n## How to test\n```",
+      "modifiedText": "",
+      "target": "",
+      "notes": "misfiled; remove for now"
     },
     {
-      "id": "C8", "source": "CLAUDE.md", "verdict": "reviewed",
-      "original": "Every database migration must be reversible: include a working downgrade().",
-      "modifiedText": "", "notes": ""
+      "id": "C8",
+      "source": "CLAUDE.md > Database",
+      "loaded": "always",
+      "verdict": "reviewed",
+      "original": "- Every database migration must be reversible: include a working `downgrade()` in each Alembic migration.",
+      "modifiedText": "",
+      "target": "",
+      "notes": ""
     },
     {
-      "id": "Z9", "source": "CLAUDE.md", "verdict": "drop",
-      "original": "Always deploy on Fridays after 5pm.",
-      "modifiedText": "", "notes": "this rule does not actually exist in the sources"
+      "id": "M2",
+      "source": "memory/feedback_prefer_pnpm.md",
+      "loaded": "on-demand",
+      "verdict": "merge",
+      "original": "Use pnpm for all package operations (install, run scripts, add/remove deps).\npnpm's content-addressed store is faster and avoids phantom dependencies.",
+      "modifiedText": "",
+      "target": "C3",
+      "notes": "C3 now says pnpm; nothing else unique"
+    },
+    {
+      "id": "C5",
+      "source": "CLAUDE.md > Code style",
+      "loaded": "always",
+      "verdict": "move",
+      "original": "- Forbidden words in user-facing UI copy: \"synergy\", \"leverage\", \"seamless\", \"robust\", \"cutting-edge\", \"delightful\".",
+      "modifiedText": "",
+      "target": "docs/ui-copy-guide.md > Words to avoid",
+      "notes": "a style guide, not an every-session rule"
+    },
+    {
+      "id": "Z9",
+      "source": "CLAUDE.md > Workflow",
+      "loaded": "always",
+      "verdict": "drop",
+      "original": "- Always deploy on Fridays after 5pm.",
+      "modifiedText": "",
+      "target": "",
+      "notes": "this rule does not actually exist in the sources"
     }
   ]
 }

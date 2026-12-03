@@ -6,6 +6,7 @@ into an auditable plan, then apply it behind one confirmation.
 ## Contents
 
 - Input: decisions.json
+- Checking the audit id
 - Per-verdict edits
 - Drift and staleness handling
 - The apply-plan document
@@ -13,21 +14,37 @@ into an auditable plan, then apply it behind one confirmation.
 
 ## Input: decisions.json
 
-The curation UI exports one decision per rule:
+The curation UI exports one decision per rule, either as a downloaded
+`decisions-<YYYY-MM-DD>.json` or as the same JSON pasted into the chat:
 
 ```json
 {
-  "meta": { "title": "...", "exported": "...",
+  "meta": { "title": "...", "auditId": "3df7714db44a990e", "exported": "...",
             "commits": [ { "root": "~/.claude", "hash": "abc1234", "branch": "main", "dirty": false } ] },
   "decisions": [
-    { "id": "G1", "source": "path:line", "verdict": "drop",
-      "original": "...", "modifiedText": "", "notes": "" }
+    { "id": "G1", "category": "global-claudemd", "title": "...",
+      "source": "CLAUDE.md > Workflow", "loaded": "always",
+      "verdict": "drop", "original": "the rule's verbatim text",
+      "modifiedText": "", "target": "", "notes": "" }
   ]
 }
 ```
 
-`verdict` is `reviewed`, `drop`, `modify`, or `unreviewed`. Keep is the default
-outcome: only `drop` and `modify` change files.
+`verdict` is `reviewed`, `drop`, `modify`, `move`, `merge`, or `unreviewed`.
+`original` is the rule's verbatim source text (`text` in rules.json).
+`modifiedText` is set only for `modify`; `target` only for `move` (a free-text
+destination, file and section) and `merge` (the id of the rule to merge into).
+Keep is the default outcome: only `drop`, `modify`, `move` and `merge` change
+files.
+
+## Checking the audit id
+
+Before anything else, compare `meta.auditId` with
+`python build_curator.py rules.json --audit-id` for the `rules.json` the page
+was built from. A mismatch means the decisions belong to another audit or
+another build of the corpus: stop and ask, do not plan against them. An export
+with no `auditId` predates this check; confirm with the user which audit it
+came from.
 
 ## Per-verdict edits
 
@@ -40,8 +57,21 @@ outcome: only `drop` and `modify` change files.
   `MEMORY.md`. One change set, both halves; a dangling pointer is a broken state.
 - **modify** — replace the rule's text with `modifiedText`. If `modifiedText` is
   empty for a modify verdict, flag it and skip rather than guess the rewrite.
+  If it equals `original` the human changed nothing: report it as a no-op keep.
+- **move** — remove the rule from its source and add `original`, unchanged, at
+  `target`. Both halves in one change set, like a memory drop: a rule removed
+  but not added is lost, and one added but not removed is a duplicate. For a
+  memory entry, moving the entry also moves or removes its `MEMORY.md` pointer.
+  If `target` is empty or ambiguous, flag and skip. A destination file that
+  does not exist yet is created, and the plan says so.
+- **merge** — fold any content of this rule that `target` (another rule id in
+  the same export) does not already carry into the target rule, then drop this
+  rule as for **drop**. The plan shows the target's before and after, and the
+  removal. If the target is itself dropped, merged, or missing, or nothing in
+  this rule is unique, say so: the merge reduces to a plain drop, and the plan
+  names it as one. Never merge into a rule the human did not name.
 
-Treat any verdict that is not `drop` or `modify` as a no-op keep.
+Treat any other verdict as a no-op keep.
 
 **Orphaned structure.** When dropping a rule empties the structure around it (a
 section heading whose last rule you just removed, a now-empty list), remove that
@@ -63,8 +93,11 @@ the commit range proves nothing about content that was never committed. The
 textual comparison is also the fallback when pins are absent or a source is
 untracked.
 
-- **Drifted rule:** the rule text in the file no longer matches `original`. The
-  file changed since curation. Flag it, skip it, do not blind-edit.
+- **Drifted rule:** the file no longer contains `original` as written. Compare
+  the verbatim text after normalizing line endings and trailing whitespace only;
+  anything more lenient risks editing a rule the human never saw. The file
+  changed since curation. Flag it, skip it, do not blind-edit. `source` (path
+  and section) says where to look; `original` is what to find.
 - **Stale decision:** the `id` / rule no longer exists in the sources. Flag and
   skip.
 - **Missing file:** the source file is gone. Flag and skip.
@@ -97,6 +130,19 @@ review it as a diff:
 - Delete file: memory/feedback_pr_template.md
 - Remove pointer line in memory/MEMORY.md:
   > - [PR description template](feedback_pr_template.md) — ...
+
+### MOVE · G7 · ~/.claude/CLAUDE.md → CLAUDE.md > Workflow
+- Remove from ~/.claude/CLAUDE.md:
+  > - Run `pnpm lint` before every commit.
+- Add to CLAUDE.md under "Workflow":
+  > - Run `pnpm lint` before every commit.
+
+### MERGE · M2 → C3 · memory
+- C3 before:
+  > Run `npm run lint` and `npm test` before every commit.
+- C3 after:
+  > Run `pnpm lint` and `pnpm test` before every commit (pnpm for all package operations).
+- Then drop M2: delete memory/feedback_prefer_pnpm.md and its MEMORY.md pointer.
 
 ## Skipped (M)
 - D4 (drifted: file text no longer matches the curated original)

@@ -8,15 +8,17 @@ compact version; this file carries the category tests and worked examples.
 - The two outputs (impact vs audit note)
 - Writing `agentImpact`
 - The audit taxonomy (7 categories, each with a test and example)
+- Supporting fields: `loaded`, `proposedText`, `related`
 - The disciplines, with failure examples
 - Worked end-to-end examples
 
 ## The two outputs
 
 Every rule gets a neutral **behavioral impact**, always. A rule gets an
-**audit note** only when something is wrong with it. Keep them separate: the
-impact is what the rule does (facts), the audit note is what is wrong with it
-(critique). Fusing them into one verdict blob is the most common structural
+**audit note** only when something is wrong with it, together with an
+`auditCategory` naming one of the seven categories below. Keep them separate:
+the impact is what the rule does (facts), the audit note is what is wrong with
+it (critique). Fusing them into one verdict blob is the most common structural
 failure and hides the facts behind the opinion.
 
 ## Writing `agentImpact`
@@ -112,6 +114,38 @@ vs an ADR mandating direct commits to main during a solo phase. Note: *direct
 contradiction; the agent cannot satisfy both.* Name both sides and which should
 yield (usually the more recent, context-justified decision).
 
+## Supporting fields
+
+### `loaded`
+Set at extract, from where the rule lives, not from how important it seems.
+`always` is text in context every session: any `CLAUDE.md`, `AGENTS.md`, the
+`MEMORY.md` index. `on-demand` is text read only when relevant: a memory entry
+body, an ADR, a primer opened for one kind of task. A memory entry is
+`on-demand` even though its one-line index pointer is always loaded; the
+pointer is the small remainder the token tally leaves out. The cost shown is
+`text` length / 4, an approximation good enough to rank rules, not to bill them.
+
+### `proposedText`
+The replacement you would write, offered to the human as "Use suggestion".
+Supply it when the audit note's fix is a rewrite you can state concretely:
+
+- **Brittle:** the directive with the rotting list, path, or provenance removed.
+- **Stale / superseded:** the rule restated against what superseded it.
+- **Conflicts:** the side that should change, rewritten to agree.
+- **Redundant:** the one line worth keeping, if any (for example "TDD is
+  required here" with the mechanics left to the skill).
+- **Work-status entry:** the extracted directive, as a clean entry.
+
+Omit it when the right fix is to drop, move, or merge the rule, or when the fix
+depends on a choice only the human can make (which side of a conflict wins when
+neither is clearly newer). Never on a healthy rule: the build rejects
+`proposedText` without an `auditNote`. Write it in the source's own style (a
+bullet stays a bullet) so the apply step can drop it in place.
+
+### `related`
+For Redundant and Conflicts, list the partner rule ids on both rules of the
+pair, so each card links to the other. Leave it out otherwise.
+
 ## The disciplines, with failure examples
 
 ### No rubber-stamping
@@ -152,6 +186,7 @@ title: Forbidden UI words
 summary: Denylist of buzzwords banned from user-facing copy.
 agentImpact: I scan UI copy against the denylist and rewrite hits. Catches the
   listed words; silent on every buzzword not on the list.
+auditCategory: Brittle
 auditNote: Brittle. The hardcoded list rots as language drifts and misses
   synonyms. A "read it aloud, does it sound like marketing?" test generalizes and
   needs no maintenance.
@@ -162,6 +197,7 @@ auditNote: Brittle. The hardcoded list rots as language drifts and misses
 title: Analytics endpoint
 summary: POST events to api.example.com/v1/events.
 agentImpact: I send analytics writes to the v1 endpoint.
+auditCategory: Stale / superseded
 auditNote: Stale / superseded. ADR-003 migrated analytics to v2 and v1 now
   returns 410. Following this rule produces code that hits a dead endpoint.
 ```
@@ -176,13 +212,19 @@ table after Phase 3."
 agentImpact: Not a standing rule on its own — this is work-status (a ship log with
   a date, a commit, metrics, and follow-ups). The one durable directive inside it:
   I read search only via SearchService.query(), never the search_index table.
+auditCategory: Brittle
 auditNote: Work-status, not a standing rule, and it ages into noise (ship date,
   commit, p95, backfill count, and Phase-3 follow-ups all rot). It buries one
   durable directive ("never query search_index directly; go through
   SearchService.query()"). Extract that directive to a clean rule entry and
   archive/trim the status log. Do NOT keep the whole entry as a rule, and do NOT
   drop it wholesale (that loses the directive).
+proposedText: Never query the legacy search_index table directly; all search
+  reads go through SearchService.query().
 ```
+The category is Brittle because the defect is the rotting status detail around
+a sound directive, the same facet as provenance-wrapped rules; Misfiled would
+misdescribe it, since the entry's memory type is not the problem.
 A weak model left to itself marks this entry `isStandingRule: true`, writes no
 audit note, and keeps it as-is — preserving a dead log forever. The directive is
 the only durable part; the log is not.

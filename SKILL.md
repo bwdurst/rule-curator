@@ -40,12 +40,12 @@ Copy this checklist and track progress:
 Rule Curator progress:
 - [ ] 1. Discover rule sources (+ enumerate installed skills and ADRs; pin each repo's commit)
 - [ ] 2. SCOPE GATE: confirm/narrow/expand sources + emphasis (default: all, full)
-- [ ] 3. Extract rules into rules.json
+- [ ] 3. Extract rules into rules.json (verbatim text + loaded per rule)
 - [ ] 4. Analyze each rule against the whole corpus (impact + conditional audit note)
-- [ ] 5. PRE-CURATE CHECKPOINT: report "N rules, K flagged"; proceed
-- [ ] 6. Build the curation UI (run build_curator.py)
-- [ ] 7. Human curates in browser, exports decisions.json
-- [ ] 8. Build the apply-plan from decisions.json
+- [ ] 5. PRE-CURATE CHECKPOINT: report "N rules, K flagged (P%)" + patterns; proceed
+- [ ] 6. Build the curation UI (run build_curator.py; fix any validation error)
+- [ ] 7. Human curates in browser, exports or copies decisions.json
+- [ ] 8. Check the export's audit id, then build the apply-plan
 - [ ] 9. APPLY GATE: confirm, then execute the edits
 ```
 
@@ -115,22 +115,46 @@ Normalize each rule into the schema `build_curator.py` consumes:
 {
   "meta": { "title": "...", "generated": "YYYY-MM-DD",
             "commits": [ { "root": "~/.claude", "hash": "abc1234", "branch": "main", "dirty": false } ],
-            "sources": ["..."] },
+            "sources": ["..."],
+            "patterns": [ { "name": "...", "rules": ["G1", "M4", "M5"], "fix": "the single corpus-wide fix" } ] },
   "categories": [ { "id": "global-claudemd", "label": "Global · CLAUDE.md", "color": "#c0392b" } ],
   "rules": [
     {
       "id": "G1", "category": "global-claudemd",
       "title": "short title", "summary": "one-line plain-English statement",
-      "source": "path:line", "why": "optional origin",
+      "text": "the rule exactly as written in the source file",
+      "source": "path > section", "loaded": "always | on-demand",
+      "why": "optional origin",
       "agentImpact": "see step 4", "auditNote": "see step 4 (omit if healthy)",
-      "auditCategory": "see step 4 (omit when auditNote is omitted)"
+      "auditCategory": "see step 4 (omit when auditNote is omitted)",
+      "proposedText": "optional, see step 4", "related": ["optional rule ids"]
     }
   ]
 }
 ```
 
 Group `categories` by source/kind (global vs project, CLAUDE.md vs memory vs ADR
-vs convention). One rule per standing directive.
+vs convention). One rule per standing directive. Each rule's `category` must be
+one of the declared category ids.
+
+- **`text`** (required) is the rule copied verbatim from its source: the whole
+  bullet, paragraph, or memory entry body, unparaphrased. The human reads it on
+  the card, Modify starts from it, and the apply step finds the rule in the file
+  by it. `summary` is the one-line paraphrase; it never stands in for `text`.
+- **`source`** is the file path plus the section that holds the rule
+  (`CLAUDE.md > Workflow`, `memory/feedback_prefer_pnpm.md`). No line numbers:
+  they rot as soon as the file is edited, and `text` is what locates the rule.
+- **`loaded`** (required) is when the rule costs context. `always`: in context
+  every session (any `CLAUDE.md`, the `MEMORY.md` index, `AGENTS.md`).
+  `on-demand`: read only when relevant (a memory entry body, an ADR, a primer).
+  The build derives an approximate token count from `text` (characters / 4),
+  and the page shows what the Drop and Modify decisions save per session, with
+  the two kinds kept apart.
+- **`related`** (optional) lists the partner rule ids of a Redundant or
+  Conflicts pair; the card links to them.
+- **`meta.auditId`** (optional) names the audit. When absent, the build derives
+  a stable id from the title, `generated` date and rule ids, so rebuilding the
+  same `rules.json` keeps the decisions already saved in the browser.
 
 ### 4. Analyze (against the whole corpus)
 
@@ -148,8 +172,12 @@ and reasoning into one blob.
   healthy.** Forcing a note onto every rule manufactures fake problems.
 - **`auditCategory` — whenever `auditNote` is present.** The taxonomy row's name
   verbatim from the left column below, nothing invented. The UI renders it as
-  the flag tag on the card, which is what makes an unhealthy rule findable while
-  scrolling; without it the card still flags, just with the generic word.
+  the flag tag on the card and filters by it. The build fails on a note without
+  a category, a category without a note, or a name not in the table.
+- **`proposedText` — optional, only with an `auditNote`.** Your suggested
+  replacement text, when the fix is a rewrite you can state. The card offers it
+  as "Use suggestion", which fills Modify for the human to accept or edit. Never
+  on a healthy rule. When to supply it: see the analysis contract.
 
 | Audit category | Fires when |
 |----------------|-----------|
@@ -183,7 +211,11 @@ the analysis contract.
 
 ### 5. Pre-curate checkpoint (informational)
 
-Report "analyzed N rules, flagged K" with the per-category breakdown. Then name
+Report "analyzed N rules, flagged K (P%)" with the per-category breakdown. **If
+more than about half the rules are flagged, recheck the notes before building:**
+each must name its evidence under the "no invented staleness" discipline, and
+any that only restate a general preference or guess at a problem get cut. A
+high flag rate can be real on a neglected corpus; it must be earned. Then name
 any **cross-cutting patterns** — the same defect or structure recurring across
 **3+ rules**, which the per-rule notes fragment into separate line-items. Each
 pattern is one line: the habit, the rule IDs it spans, and the single fix that
@@ -202,6 +234,10 @@ already a per-rule Redundant/Conflicts note and needs no roll-up. Don't promote 
 one-off to look thorough — same discipline as "no invented staleness." If nothing
 recurs across 3+ rules, say "no cross-cutting patterns" and move on.
 
+Record each pattern in `meta.patterns` (`name`, the `rules` ids, the one `fix`)
+as well as reporting it. The page shows them in a panel above the list, each
+rule id linking to its card, so the human curates with the pattern in view.
+
 Then proceed. Offer a last chance to re-scope; do not block waiting for input.
 
 ### 6. Build the curation UI
@@ -214,23 +250,45 @@ full path:
 python "<this skill's folder>/build_curator.py" rules.json -o rule-curator.html
 ```
 
-It injects the data into `curator-template.html` and writes one self-contained
-file. The user double-clicks it; decisions persist locally; it exports
-`decisions.json` and a markdown summary.
+It validates `rules.json` (the schema rules in steps 3 and 4), injects the data
+into `curator-template.html`, writes one self-contained file, and prints the
+audit id. A validation error names the rule and the problem; fix `rules.json`
+and rebuild. Rebuilding the same audit keeps the decisions already made. The
+user double-clicks the file; it makes no network calls.
 
 ### 7. Curate (human)
 
-Per rule, the human marks **Reviewed**, **Drop**, or **Modify** (with optional
-replacement text and notes), then exports `decisions.json`. Keep is the default:
-a rule left untouched stays unchanged. "Reviewed" records that the human looked
-at it and kept it (so an untouched rule reads as not-yet-examined, not as an
-implicit decision). Only Drop and Modify change files.
+Per rule, the human marks one verdict, with optional notes:
+
+- **Reviewed**: looked at it and kept it, so an untouched rule reads as
+  not-yet-examined rather than as an implicit decision.
+- **Drop**: remove it.
+- **Modify**: replace it. The text box starts with the rule's verbatim text;
+  "Use suggestion" fills it with `proposedText` instead.
+- **Move**: relocate it unchanged, to a destination written as free text (file
+  and section). The apply path for Misfiled.
+- **Merge**: fold it into another rule, named by id. The apply path for
+  Redundant.
+
+Keep is the default: a rule left untouched stays unchanged. Only Drop, Modify,
+Move and Merge change files. Decisions save in the browser per audit; if
+storage is unavailable the page says so and holds them in the tab only.
+
+**The handoff.** "Export decisions.json" saves `decisions-<YYYY-MM-DD>.json` to
+the browser's download folder (normally `~/Downloads`); ask the user for the
+path, or look there. "Copy decisions" puts the same JSON on the clipboard, and
+pasting it into the chat is equally acceptable. "Import decisions" loads an
+earlier export back into the page (same audit only). The markdown export is a
+human-readable summary, not an input to step 8.
 
 ### 8-9. Apply-plan and apply gate
 
-Read `decisions.json`, compute the exact edits against **current** file contents,
-and emit an auditable apply-plan. Then confirm once ("apply these N edits?") and
-execute. Per-verdict edits, drift handling, and the plan format: see
+First confirm the export belongs to this audit: its `meta.auditId` must equal
+`python "<this skill's folder>/build_curator.py" rules.json --audit-id`. On a
+mismatch, stop and ask which `rules.json` the decisions came from. Then read the
+decisions, compute the exact edits against **current** file contents, and emit
+an auditable apply-plan. Confirm once ("apply these N edits?") and execute.
+Per-verdict edits, drift handling, and the plan format: see
 [references/apply-plan-format.md](references/apply-plan-format.md).
 
 Where sources are pinned, `meta.commits` makes drift detection a lookup instead
@@ -279,6 +337,7 @@ current rule to look thorough. A healthy rule gets no audit note.
 - **Analyzing rules one at a time.** Cross-rule findings need the whole corpus loaded at once.
 - **Skipping the skill/ADR enumeration**, then guessing at duplication.
 - **Treating PRDs as rule sources** and flooding the audit with feature requirements.
+- **Paraphrasing into `text`.** `text` is copied from the file, never summarized; a paraphrase cannot be found again at apply time and every drop or modify on it skips as drifted.
 - **Writing back blind.** Recompute the apply-plan against current files; skip rules whose text drifted since curation.
 - **Concluding a cited file is missing from a repo-scoped search.** Trackers and rule sources routinely live above the project root; widen before you write it down.
 - **Applying drops to an untracked corpus without saying so.** The human should know a drop is unrecoverable before they approve it, not after.
